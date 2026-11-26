@@ -118,9 +118,12 @@ export default function POS() {
         timestamp: Date.now()
       });
       setSearch('');
-      setTimeout(() => {
-        searchInputRef.current?.focus();
-      }, 50);
+      const opensModal = (!found.price || found.price <= 0) || (['Sayur', 'Buah', 'Bumbu Dapur'].includes(found.category) && found.unit === 'Kg');
+      if (!opensModal) {
+        setTimeout(() => {
+          searchInputRef.current?.focus();
+        }, 50);
+      }
     } else {
       playScannerSound('error');
       setToast({

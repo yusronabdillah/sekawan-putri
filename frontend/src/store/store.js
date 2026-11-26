@@ -27,9 +27,13 @@ export const useCartStore = create((set, get) => ({
         // cannot exceed stock
         return false;
       }
+      const newTotalQty = existing.qty + customQty;
+      const newEffectivePrice = (existing.price !== product.price && newTotalQty > 0)
+        ? Math.round(((existing.price * existing.qty) + (product.price * customQty)) / newTotalQty)
+        : existing.price;
       set({
         cart: cart.map((item) => 
-          item.id === product.id ? { ...item, qty: item.qty + customQty, cartUnit: customCartUnit || item.cartUnit } : item
+          item.id === product.id ? { ...item, price: newEffectivePrice, qty: newTotalQty, cartUnit: customCartUnit || item.cartUnit } : item
         )
       });
     } else {

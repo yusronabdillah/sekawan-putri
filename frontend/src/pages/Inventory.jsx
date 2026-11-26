@@ -190,6 +190,8 @@ export default function Inventory() {
     setFormData({ 
       ...p, 
       price: isManual ? 0 : p.price,
+      cost_price: p.cost_price ?? 0,
+      stock: p.stock ?? 0,
       is_manual_price: isManual 
     });
     setIsAddOpen(true);
