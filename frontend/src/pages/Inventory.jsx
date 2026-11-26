@@ -29,7 +29,7 @@ export default function Inventory() {
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
   const [formData, setFormData] = useState({ 
-    id: '', name: '', barcode: '', category: 'Frozen Food', price: '', cost_price: '', stock: '', image_url: '', discount: '' 
+    id: '', name: '', barcode: '', category: 'Frozen Food', price: '', cost_price: '', stock: '', image_url: '', discount: '', is_manual_price: false 
   });
   const [barcodeConflict, setBarcodeConflict] = useState(null);
   const [isScannerSimulatorOpen, setIsScannerSimulatorOpen] = useState(false);
@@ -166,7 +166,8 @@ export default function Inventory() {
       image_url: '', 
       unit: 'Pcs', 
       exp_date: '', 
-      discount: '' 
+      discount: '',
+      is_manual_price: false
     });
     setIsAddOpen(true);
 
@@ -185,7 +186,12 @@ export default function Inventory() {
   const handleOpenEdit = (p) => {
     setIsEditMode(true);
     setBarcodeConflict(null);
-    setFormData({ ...p });
+    const isManual = !p.price || Number(p.price) <= 0;
+    setFormData({ 
+      ...p, 
+      price: isManual ? 0 : p.price,
+      is_manual_price: isManual 
+    });
     setIsAddOpen(true);
   };
 
@@ -377,19 +383,20 @@ export default function Inventory() {
 
   const handleSaveProduct = async (e) => {
     e.preventDefault();
+    const finalPrice = formData.is_manual_price ? 0 : (Number(formData.price) || 0);
     const productData = {
       id: isEditMode ? formData.id : uuidv4(),
       name: formData.name,
       barcode: formData.barcode,
       sku: formData.barcode, 
       category: formData.category,
-      price: Number(formData.price),
-      cost_price: Number(formData.cost_price),
-      stock: Number(formData.stock),
+      price: finalPrice,
+      cost_price: Number(formData.cost_price) || 0,
+      stock: Number(formData.stock) || 0,
       image_url: formData.image_url,
       unit: formData.unit || 'Pcs',
       exp_date: formData.exp_date || '',
-      discount: Number(formData.discount) || 0
+      discount: finalPrice > 0 ? (Number(formData.discount) || 0) : 0
     };
 
     if (isEditMode) {
@@ -878,11 +885,74 @@ export default function Inventory() {
           </div>
           
           <div className="form-group" style={{ marginTop: '16px', marginBottom: 0 }}>
-            <label className="form-label">Harga Jual (Rp)</label>
-            <CurrencyInput required value={formData.price} onChange={val => setFormData({...formData, price: val})} />
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', flexWrap: 'wrap', gap: '8px' }}>
+              <label className="form-label" style={{ marginBottom: 0 }}>Harga Jual (Rp)</label>
+              <div style={{ display: 'flex', backgroundColor: '#f1f5f9', padding: '3px', borderRadius: '10px', border: '1px solid var(--border)' }}>
+                <button
+                  type="button"
+                  onClick={() => setFormData(prev => ({ ...prev, is_manual_price: false, price: prev.price === 0 ? '' : prev.price }))}
+                  style={{
+                    padding: '5px 12px',
+                    fontSize: '12px',
+                    fontWeight: '700',
+                    borderRadius: '8px',
+                    border: 'none',
+                    cursor: 'pointer',
+                    backgroundColor: !formData.is_manual_price ? 'var(--primary)' : 'transparent',
+                    color: !formData.is_manual_price ? '#ffffff' : 'var(--text-muted)',
+                    transition: 'all 0.15s ease'
+                  }}
+                >
+                  Harga Tetap
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFormData(prev => ({ ...prev, is_manual_price: true, price: 0, discount: '' }))}
+                  style={{
+                    padding: '5px 12px',
+                    fontSize: '12px',
+                    fontWeight: '700',
+                    borderRadius: '8px',
+                    border: 'none',
+                    cursor: 'pointer',
+                    backgroundColor: formData.is_manual_price ? 'var(--primary)' : 'transparent',
+                    color: formData.is_manual_price ? '#ffffff' : 'var(--text-muted)',
+                    transition: 'all 0.15s ease'
+                  }}
+                >
+                  ✍️ Input Manual di Kasir
+                </button>
+              </div>
+            </div>
+
+            {formData.is_manual_price ? (
+              <div style={{
+                padding: '12px 14px',
+                borderRadius: '10px',
+                backgroundColor: 'var(--primary-light)',
+                border: '1.5px dashed var(--primary)',
+                color: 'var(--primary)',
+                fontSize: '13px',
+                lineHeight: '1.5'
+              }}>
+                <div style={{ fontWeight: '700', marginBottom: '2px' }}>
+                  ✍️ Mode Harga Input Manual Aktif (Rp 0)
+                </div>
+                <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                  Saat produk ini diklik atau di-scan di menu <strong>Kasir</strong>, akan otomatis muncul pop-up untuk memasukkan nominal harga secara manual (seperti Brokoli).
+                </div>
+              </div>
+            ) : (
+              <CurrencyInput 
+                required 
+                value={formData.price} 
+                placeholder="Masukkan nominal harga jual ( atau klik 'Input Manual di Kasir' )"
+                onChange={val => setFormData({ ...formData, price: val })} 
+              />
+            )}
           </div>
 
-          {user?.role === 'OWNER' && (
+          {user?.role === 'OWNER' && !formData.is_manual_price && (
             <div className="form-group" style={{ marginTop: '16px', marginBottom: 0 }}>
               <label className="form-label" style={{ color: 'var(--primary)', fontWeight: 'bold' }}>Diskon Manual (%)</label>
               <input 

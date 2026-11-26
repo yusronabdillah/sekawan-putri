@@ -112,7 +112,9 @@ export default function POS() {
       handleProductClick(found);
       setToast({
         type: 'success',
-        message: `${found.name} (Rp ${(found.price || 0).toLocaleString('id-ID')}) masuk keranjang`,
+        message: (!found.price || found.price <= 0)
+          ? `${found.name} — Silakan input harga manual`
+          : `${found.name} (Rp ${(found.price || 0).toLocaleString('id-ID')}) masuk keranjang`,
         timestamp: Date.now()
       });
       setSearch('');
